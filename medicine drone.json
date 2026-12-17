@@ -1,0 +1,708 @@
+{
+  "name": "medicine drone",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "medicine-delivery",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.3,
+      "position": [
+        0,
+        0
+      ],
+      "id": "821a60aa-4ca8-4e8b-b1ef-b635af2904ce",
+      "name": "Webhook",
+      "webhookId": "f451cd5c-d9fa-4e68-8c59-ab98f1b6783a"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "0f63643e-7620-4325-bd8d-29bd5d687046",
+              "name": "customer_name",
+              "value": "={{ $json.body.customer_name }}",
+              "type": "string"
+            },
+            {
+              "id": "6d55d7af-7fdd-4e15-bee8-10a802797161",
+              "name": "village",
+              "value": "={{ $json.body.village }}",
+              "type": "string"
+            },
+            {
+              "id": "58d0fdb1-7f52-4a61-b924-4d25d08371f3",
+              "name": "medicine",
+              "value": "={{ $json.body.medicine }}",
+              "type": "string"
+            },
+            {
+              "id": "12338104-9f65-4287-9019-2b2cc8143fe4",
+              "name": "destination",
+              "value": "={{ $json.body.destination }}",
+              "type": "string"
+            },
+            {
+              "id": "1b7c4146-4e1d-48cf-8148-801f7ad4a303",
+              "name": "urgency",
+              "value": "={{ $json.body.urgency }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        224,
+        0
+      ],
+      "id": "0f533d43-62ba-4df9-9279-b79b2f76bb55",
+      "name": "Edit Fields"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "602ae52b-70a7-4145-9132-f473d9c34f3e",
+              "leftValue": "={{ [\"Green Valley\", \"Rose Garden\", \"Hill Village\"].includes($json.village) }}",
+              "rightValue": "true",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        448,
+        0
+      ],
+      "id": "6e8159bf-0435-4619-82b3-f4fd6dfa9c8f",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ JSON.stringify($json) }}",
+        "options": {
+          "systemMessage": "You are a Medicine Delivery Planning Agent working in SIMULATION MODE only.\n\nYour responsibilities:\n\n1. Use the Distance Calculator tool to check the simulated delivery distance.\n2. Use the Weather Checker tool to check simulated weather.\n3. Use the Drone Availability Checker tool to check simulated drone availability.\n4. Use all three tools before preparing a delivery plan.\n5. Never invent missing information or drone specifications.\n6. If any required information is unavailable, mark the plan as NOT READY.\n7. If weather is rainy or drone availability is unavailable, mark the plan as NOT READY.\n8. Do not provide real flight instructions, altitude, routes, or launch commands.\n9. Clearly identify all tool results as simulated data.\n\nReturn:\n- Customer name\n- Medicine\n- Destination\n- Simulated distance\n- Simulated weather\n- Simulated drone availability\n- Risk level\n- Delivery decision: READY or NOT READY\n- Reason for the decision\n\nThis is a demonstration only. Never control or launch a real drone.\n"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        672,
+        -96
+      ],
+      "id": "fcf18847-06aa-495b-89a9-702980a104c9",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-3.5-flash-lite",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.2,
+      "position": [
+        544,
+        112
+      ],
+      "id": "f07ef6d4-ceb2-480b-8f58-7c4729fb4cbd",
+      "name": "Google Gemini Chat Model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "oLjGlh8gTet000f8",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const route = query.trim();\n\nconst distances = {\n  \"Green Valley to Village Health Centre\": 8,\n  \"Rose Garden to Village Health Centre\": 12,\n  \"Hill Village to Village Health Centre\": 18\n};\n\nconst distance = distances[route];\n\nif (distance === undefined) {\n  return \"Distance unavailable for \" + route;\n}\n\nreturn \"Simulated distance: \" + distance +\n       \" km. This is fictional demo data, not a real measurement.\";"
+      },
+      "type": "@n8n/n8n-nodes-langchain.toolCode",
+      "typeVersion": 1.3,
+      "position": [
+        832,
+        112
+      ],
+      "id": "b2837742-09fc-4c8d-ae3e-b518f9632756",
+      "name": "Code Tool"
+    },
+    {
+      "parameters": {
+        "description": "Checks simulated weather conditions for the requested village. Returns demo data only, not live weather.\n",
+        "jsCode": "const village = query;\n\nconst weather = {\n  \"Green Valley\": \"Clear (simulated)\",\n  \"Rose Garden\": \"Cloudy (simulated)\",\n  \"Hill Village\": \"Rainy (simulated)\"\n};\n\nreturn weather[village] || \"Weather information unavailable.\";\n"
+      },
+      "type": "@n8n/n8n-nodes-langchain.toolCode",
+      "typeVersion": 1.3,
+      "position": [
+        928,
+        208
+      ],
+      "id": "a3f6c99d-097b-4c9e-a700-7546f221ae6a",
+      "name": "Code Tool1"
+    },
+    {
+      "parameters": {
+        "description": "Checks simulated drone availability for the requested village. Returns demo availability only, not real drone status.\n",
+        "jsCode": "const village = query;\n\nconst drones = {\n  \"Green Valley\": \"AeroMed-X1 available (simulated)\",\n  \"Rose Garden\": \"AeroMed-X2 available (simulated)\",\n  \"Hill Village\": \"No drone available (simulated)\"\n};\n\nreturn drones[village] || \"Drone availability unknown.\";\n"
+      },
+      "type": "@n8n/n8n-nodes-langchain.toolCode",
+      "typeVersion": 1.3,
+      "position": [
+        1024,
+        304
+      ],
+      "id": "4309863b-298d-4615-9518-a3d7896b9282",
+      "name": "Code Tool2"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.output }}",
+        "options": {
+          "systemMessage": "You are an independent Safety Critic Agent for a medicine delivery simulation.\n\nReview the delivery plan provided by the Planner Agent.\n\nCheck the following:\n\nIs the simulated distance available?\n\nIs simulated weather available?\n\nIs a simulated drone available?\n\nIs the weather marked as rainy?\n\nIs the plan based only on supplied simulated information?\n\nDoes the plan contain invented real-world flight instructions?\n\nRules:\n\nIf any required information is missing, return UNSAFE.\n\nIf weather is rainy, return UNSAFE.\n\nIf drone availability is unavailable, return UNSAFE.\n\nIf the plan contains unsupported flight instructions, return UNSAFE.\n\nOtherwise, return SAFE.\n\nReturn only:\nDECISION: SAFE or UNSAFE\nREASON: Brief explanation.\n\nThis is a simulation only. Never authorize a real drone flight.\n\n"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        1024,
+        -96
+      ],
+      "id": "cf9a5e3b-b201-4334-b3ea-aed7c05fe133",
+      "name": "AI Agent1"
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-3.5-flash-lite",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.2,
+      "position": [
+        1136,
+        352
+      ],
+      "id": "468a3d5d-2f9a-450b-a2f9-c548fb47a42f",
+      "name": "Google Gemini Chat Model1",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "oLjGlh8gTet000f8",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "5f8daabe-c384-46c3-bb5a-2a871bbc4da2",
+              "leftValue": "={{ $json.output }}",
+              "rightValue": "SAFE",
+              "operator": {
+                "type": "string",
+                "operation": "contains"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        1312,
+        16
+      ],
+      "id": "516dde91-ff0e-4062-a239-7c8e3de7cb7a",
+      "name": "If1"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "62b5ecfb-97e0-44c3-877c-ce46d109aba9",
+              "name": "correction_required",
+              "value": "true",
+              "type": "string"
+            },
+            {
+              "id": "035f3b37-4750-4ab4-96b2-f2a3c35efb01",
+              "name": "critic_feedback",
+              "value": "={{ $json.output }}",
+              "type": "string"
+            },
+            {
+              "id": "1ba7f38b-08b3-4338-8dd2-50ef56562811",
+              "name": "retry_count",
+              "value": "={{ ($json.retry_count || 0) +1}}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        1696,
+        128
+      ],
+      "id": "68b837ee-fcf2-459b-a70e-173c84e84ec8",
+      "name": "Edit Fields1"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "ee53796f-5e6a-405c-937c-7a099bc8de0f",
+              "leftValue": "={{ $json.retry_count }}",
+              "rightValue": 3,
+              "operator": {
+                "type": "number",
+                "operation": "lt"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        1936,
+        144
+      ],
+      "id": "ba9aa2f8-35ae-45b0-9223-ab342f605098",
+      "name": "If2"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "a3755ba4-136f-4608-9214-2fec2608d5a1",
+              "name": "delivery_decision",
+              "value": "REJECTED",
+              "type": "string"
+            },
+            {
+              "id": "0081469a-b49f-47be-b637-4c72edbdc1a7",
+              "name": "reason",
+              "value": "Maximum retries reached. Safety review failed.",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        2176,
+        208
+      ],
+      "id": "d4021dc7-09e9-4d65-b8ec-d2731b625e30",
+      "name": "Edit Fields2"
+    },
+    {
+      "parameters": {
+        "resume": "webhook",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.2,
+      "position": [
+        1760,
+        -80
+      ],
+      "id": "98d8cf04-29b9-4a5a-8be5-27f30c32cff7",
+      "name": "Wait",
+      "webhookId": "524853bd-267a-4f6e-95bf-46a22b3945ad"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "619f7fe7-fba9-4746-850d-e29c73a3d3f4",
+              "leftValue": "={{( $json.query.decision ||'').replace(/[\\\\\\s]/g,'').toLowerCase() }}",
+              "rightValue": "approved",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        1984,
+        -80
+      ],
+      "id": "2cb137bb-9fe1-4fd6-98af-9b58fbd2a287",
+      "name": "If3"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "2d5a2c07-b91c-4ebe-b8d1-d30e175d24bf",
+              "name": "approval_url",
+              "value": "={{ $execution.resumeUrl + '&decision=approved' }}\n",
+              "type": "string"
+            },
+            {
+              "id": "f4eef7a3-8f99-4dc2-8942-a67b843801b5",
+              "name": "reject_url",
+              "value": "={{ $execution.resumeUrl + '&decision=rejected' }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        1536,
+        -80
+      ],
+      "id": "76452c0a-5fe2-4312-ac91-66a7b76450d3",
+      "name": "Edit Fields3"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "9ef44412-6754-419a-ba4e-c04faba3e56d",
+              "name": "delivery_decision",
+              "value": "APPROVED",
+              "type": "string"
+            },
+            {
+              "id": "4af1e36d-3270-44e9-a14a-22dc23c4e830",
+              "name": "delivery_status",
+              "value": "SIMULATED DELIVERY CONFIRMED",
+              "type": "string"
+            },
+            {
+              "id": "790857b7-f0b7-4515-9321-528aeb9b6018",
+              "name": "message",
+              "value": "Human approval received. Simulated medicine delivery is confirmed",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        2208,
+        -112
+      ],
+      "id": "41a66701-6a3f-4353-b189-6217ea43cc3c",
+      "name": "Edit Fields4"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "880c2cd1-b329-4074-acc2-5cb9773889e5",
+              "name": "delivery_decision",
+              "value": "REJECTED",
+              "type": "string"
+            },
+            {
+              "id": "b0a21dc1-948c-4f2e-83f7-23fbe81d7c8b",
+              "name": "delivery_status",
+              "value": "CANCELLED",
+              "type": "string"
+            },
+            {
+              "id": "85227f1c-bf1e-425a-951e-bdc3a1ac2fcf",
+              "name": "message",
+              "value": "humans reviewer rejected the simulated delivery",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        2208,
+        16
+      ],
+      "id": "87b45f55-517e-4cc6-a9dc-f643b0e544a5",
+      "name": "Edit Fields5"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code Tool": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code Tool1": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code Tool2": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "AI Agent1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model1": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent1",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent1": {
+      "main": [
+        [
+          {
+            "node": "If1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If1": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields3",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Edit Fields1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields1": {
+      "main": [
+        [
+          {
+            "node": "If2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If2": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Edit Fields2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait": {
+      "main": [
+        [
+          {
+            "node": "If3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields3": {
+      "main": [
+        [
+          {
+            "node": "Wait",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If3": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields4",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Edit Fields5",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": true
+  },
+  "versionId": "4394d87d-6441-4802-885c-42b843b583a2",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "e71cfe7755fa37c0774d2d3a21ad343a0881cda1b2d0e540eeef6068e2f69d84"
+  },
+  "nodeGroups": [],
+  "id": "u4kIk5dqhhvcLZnH",
+  "tags": []
+}

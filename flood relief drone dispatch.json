@@ -1,0 +1,1219 @@
+{
+  "name": "flood relief drone dispatch",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "flood-relief",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.3,
+      "position": [
+        -448,
+        0
+      ],
+      "id": "954e07e9-e359-4da6-8ce4-3c826ded653e",
+      "name": "Webhook",
+      "webhookId": "f86a101a-72ba-4d8d-9892-cf83f8c46a10"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=You are a Flood Relief Assistant.\n\nField request:\n{{ $json.body.request }}\n\nExtract:\n1. village_name\n2. stranded_people\n3. infants\n4. medical_emergencies\n5. required_supplies\n6. urgency_level\n\nRules:\n- Do not invent missing information.\n- Use null for unknown text or number values.\n- Use an empty array if no medical emergencies or supplies are mentioned.\n- Do not assume a specific medicine for a diabetic person.\n- Return only the required structured output.",
+        "hasOutputParser": true,
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        -32,
+        -32
+      ],
+      "id": "1d350ced-1ab1-44ad-8d3e-ac23e0dcec33",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-3.5-flash-lite",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.2,
+      "position": [
+        96,
+        208
+      ],
+      "id": "f62c4d23-ea5d-4db6-9be9-16c847389e48",
+      "name": "Google Gemini Chat Model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "oLjGlh8gTet000f8",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsonSchemaExample": "{\n  \"village_name\": \"Green Valley\",\n  \"stranded_people\": 12,\n  \"infants\": 2,\n  \"medical_emergencies\": [\n    \"Diabetes medication - confirmation required\"\n  ],\n  \"required_supplies\": [\n    \"Drinking water\",\n    \"Infant formula\"\n  ],\n  \"urgency_level\": \"High\"\n}"
+      },
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        384,
+        208
+      ],
+      "id": "530e6cb8-499d-4dde-9107-b5469279e480",
+      "name": "Structured Output Parser"
+    },
+    {
+      "parameters": {
+        "jsCode": "const ticket = $input.first().json;\n\nconst noFlyZone = false;\nconst stormCell = false;\n\nreturn [{\n  json: {\n    ...ticket,\n    zone_status:\n      noFlyZone || stormCell ? \"Restricted\" : \"Safe\"\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        272,
+        144
+      ],
+      "id": "0c015612-6e15-43f7-98a1-9e743080ece2",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "30b64b44-2220-43d2-9a9b-22037ff71e44",
+              "leftValue": "={{ $json.zone_status }}",
+              "rightValue": "Restricted",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        496,
+        144
+      ],
+      "id": "72662b03-e384-4eb1-a374-15da712cb92f",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "jsCode": "\nreturn [\n  {\n    json: {\n      ...$json,\n      weather: {\n        wind_speed_kmh: 18,\n        rainfall_mm_per_hour: 5,\n        storm_cell: false\n      }\n    }\n  }\n];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        640,
+        256
+      ],
+      "id": "0ea4d96c-b3b2-4a2c-b29a-0cca4b336d0d",
+      "name": "Code in JavaScript1"
+    },
+    {
+      "parameters": {
+        "jsCode": "\nreturn [\n  {\n    json: {\n      ...$json,\n      drone: {\n        drone_id: \"DRONE-01\",\n        battery_percent: 85,\n        battery_wh: 500,\n        payload_capacity_kg: 10\n      }\n    }\n  }\n];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        864,
+        272
+      ],
+      "id": "15fca9b4-5354-4ac5-86b7-3ee95a3cff6f",
+      "name": "Code in JavaScript2"
+    },
+    {
+      "parameters": {
+        "jsCode": "\nreturn [\n  {\n    json: {\n      ...$json,\n      inventory: [\n        {\n          item: \"Drinking Water\",\n          weight_kg: 4,\n          priority: 10,\n          quantity: 10\n        },\n        {\n          item: \"Water Purification Tablets\",\n          weight_kg: 1,\n          priority: 10,\n          quantity: 20\n        },\n        {\n          item: \"Infant Formula\",\n          weight_kg: 2,\n          priority: 9,\n          quantity: 5\n        },\n        {\n          item: \"First Aid Kit\",\n          weight_kg: 1.5,\n          priority: 8,\n          quantity: 8\n        },\n        {\n          item: \"Blankets\",\n          weight_kg: 2,\n          priority: 6,\n          quantity: 10\n        }\n      ]\n    }\n  }\n];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1104,
+        272
+      ],
+      "id": "fe4e9d2d-1378-4bb6-be0b-ddce9e62130e",
+      "name": "Code in JavaScript3"
+    },
+    {
+      "parameters": {
+        "jsCode": "\nreturn [\n  {\n    json: {\n      status: \"HOLD\",\n      message: \"Destination is in a restricted flight zone.\",\n      action: \"Stop drone planning and alert the Duty Officer.\",\n      approval_required: true\n    }\n  }\n];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        608,
+        0
+      ],
+      "id": "c6a8debe-1262-4bef-8a55-fb26bf79ac14",
+      "name": "Code in JavaScript4"
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst data = $input.first().json;\n\nconst inventory = data.inventory;\nconst capacityKg = data.drone.payload_capacity_kg;\n\n// Convert inventory quantities into individual selectable units\nconst items = [];\n\nfor (const product of inventory) {\n  for (let i = 0; i < product.quantity; i++) {\n    items.push({\n      name: product.item,\n      weight: Math.round(product.weight_kg * 10),\n      priority: product.priority,\n      unit_number: i + 1\n    });\n  }\n}\n\n// Convert 10 kg into 0.1 kg units\nconst capacity = Math.round(capacityKg * 10);\nconst n = items.length;\n\n// Create DP table\nconst dp = Array.from(\n  { length: n + 1 },\n  () => Array(capacity + 1).fill(0)\n);\n\n// Fill DP table\nfor (let i = 1; i <= n; i++) {\n  const item = items[i - 1];\n\n  for (let w = 0; w <= capacity; w++) {\n    dp[i][w] = dp[i - 1][w];\n\n    if (item.weight <= w) {\n      const include =\n        item.priority + dp[i - 1][w - item.weight];\n\n      dp[i][w] = Math.max(dp[i][w], include);\n    }\n  }\n}\n\n// Backtrack to find selected supplies\nlet remaining = capacity;\nconst selected = [];\n\nfor (let i = n; i > 0; i--) {\n  if (dp[i][remaining] !== dp[i - 1][remaining]) {\n    const item = items[i - 1];\n\n    selected.push({\n      item: item.name,\n      weight_kg: item.weight / 10,\n      priority: item.priority\n    });\n\n    remaining -= item.weight;\n  }\n}\n\n// Calculate final results\nconst totalWeight = selected.reduce(\n  (sum, item) => sum + item.weight_kg, 0\n);\n\nconst totalPriority = selected.reduce(\n  (sum, item) => sum + item.priority, 0\n);\n\nreturn [{\n  json: {\n    ...data,\n    payload_plan: {\n      selected_items: selected,\n      total_weight_kg: totalWeight,\n      capacity_kg: capacityKg,\n      remaining_capacity_kg: capacityKg - totalWeight,\n      total_priority: totalPriority\n    }\n  }\n}];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1264,
+        272
+      ],
+      "id": "4559ec49-4d6f-4887-bf7e-ad791ca0a9b5",
+      "name": "Code in JavaScript5"
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst data = $input.first().json;\n\nconst batteryWh = data.drone.battery_wh;\nconst reserveWh = batteryWh * 0.20;\nconst maxEnergy = batteryWh - reserveWh;\n\nconst windSpeed = data.weather.wind_speed_kmh;\n\n// Sample route network: start → waypoints → village\nconst edges = [\n  { from: \"Start\", to: \"A\", energy: 80, risk: 2 },\n  { from: \"Start\", to: \"B\", energy: 100, risk: 1 },\n  { from: \"A\", to: \"C\", energy: 90, risk: 3 },\n  { from: \"B\", to: \"C\", energy: 70, risk: 1 },\n  { from: \"C\", to: \"Village\", energy: 110, risk: 1 },\n  { from: \"A\", to: \"Village\", energy: 200, risk: 8 }\n];\n\n// Adjust energy and risk for strong winds\nconst windFactor = Math.max(0, windSpeed - 20);\n\nconst adjustedEdges = edges.map(edge => ({\n  ...edge,\n  energy: Math.ceil(edge.energy * (1 + windFactor / 100)),\n  risk: edge.risk + windFactor * 0.2\n}));\n\n// Dynamic Programming states:\n// Each state stores the minimum risk for a given\n// waypoint and total energy consumed.\nconst dp = {\n  Start: {\n    0: { risk: 0, path: [\"Start\"] }\n  }\n};\n\nconst waypoints = [\"Start\", \"A\", \"B\", \"C\", \"Village\"];\n\nfor (const point of waypoints) {\n  if (!dp[point]) continue;\n\n  for (const [energyText, state] of Object.entries(dp[point])) {\n    const usedEnergy = Number(energyText);\n\n    for (const edge of adjustedEdges.filter(e => e.from === point)) {\n      const newEnergy = usedEnergy + edge.energy;\n\n      if (newEnergy > maxEnergy) continue;\n\n      const newRisk = state.risk + edge.risk;\n\n      if (!dp[edge.to]) dp[edge.to] = {};\n\n      const existing = dp[edge.to][newEnergy];\n\n      if (!existing || newRisk < existing.risk) {\n        dp[edge.to][newEnergy] = {\n          risk: newRisk,\n          path: [...state.path, edge.to]\n        };\n      }\n    }\n  }\n}\n\n// Choose the lowest-risk feasible route\nconst destinationStates = Object.entries(dp.Village || {});\n\ndestinationStates.sort((a, b) =>\n  a[1].risk - b[1].risk || Number(a[0]) - Number(b[0])\n);\n\nif (destinationStates.length === 0) {\n  return [{\n    json: {\n      ...data,\n      route_plan: {\n        status: \"NO_SAFE_ROUTE\",\n        message: \"No route satisfies the battery reserve requirement.\"\n      }\n    }\n  }];\n}\n\nconst [energyText, bestRoute] = destinationStates[0];\nconst energyUsed = Number(energyText);\n\nreturn [{\n  json: {\n    ...data,\n    route_plan: {\n      status: \"ROUTE_FOUND\",\n      route: bestRoute.path,\n      energy_used_wh: energyUsed,\n      battery_remaining_wh: batteryWh - energyUsed,\n      reserve_required_wh: reserveWh,\n      risk_score: Number(bestRoute.risk.toFixed(2)),\n      wind_speed_kmh: windSpeed\n    }\n  }\n}];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1456,
+        288
+      ],
+      "id": "612bb218-0657-4b65-9acc-5dc396d4f202",
+      "name": "Code in JavaScript6"
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst data = $input.first().json;\n\n// Safety limits for this prototype\nconst MAX_PAYLOAD_KG = data.drone.payload_capacity_kg;\nconst MIN_BATTERY_RESERVE = 20;\nconst MAX_WIND_SPEED_KMH = 30;\n\n// Get planning results\nconst payload = data.payload_plan;\nconst route = data.route_plan;\n\n// Collect safety issues\nconst issues = [];\n\n// 1. Check payload capacity\nif (payload.total_weight_kg > MAX_PAYLOAD_KG) {\n  issues.push(\"Payload exceeds drone capacity.\");\n}\n\n// 2. Check battery reserve\nconst batteryRemainingPercent =\n  (route.battery_remaining_wh / data.drone.battery_wh) * 100;\n\nif (route.status !== \"ROUTE_FOUND\") {\n  issues.push(\"No safe route was found.\");\n}\n\nif (batteryRemainingPercent < MIN_BATTERY_RESERVE) {\n  issues.push(\"Battery reserve is below 20%.\");\n}\n\n// 3. Check wind speed\nif (data.weather.wind_speed_kmh > MAX_WIND_SPEED_KMH) {\n  issues.push(\"Wind speed exceeds the prototype safety limit.\");\n}\n\n// 4. Check explicitly requested critical supplies\nconst requiredSupplies =\n  data.required_supplies ||\n  data.relief_ticket?.required_supplies ||\n  data.ticket?.required_supplies ||\n  [];\n\nconst selectedItems = payload.selected_items.map(\n  item => item.item.toLowerCase()\n);\n\nconst criticalKeywords = [\n  \"drinking water\",\n  \"water purification tablets\",\n  \"infant formula\",\n  \"medicine\",\n  \"medication\"\n];\n\nconst missingCriticalSupplies = requiredSupplies.filter(\n  supply =>\n    criticalKeywords.some(keyword =>\n      supply.toLowerCase().includes(keyword)\n    ) &&\n    !selectedItems.some(item =>\n      item.includes(supply.toLowerCase()) ||\n      supply.toLowerCase().includes(item)\n    )\n);\n\nif (missingCriticalSupplies.length > 0) {\n  issues.push(\"Some requested critical supplies are missing.\");\n}\n\n// Final safety decision\nconst safe = issues.length === 0;\n\nreturn [{\n  json: {\n    ...data,\n    safety_check: {\n      status: safe ? \"SAFE\" : \"UNSAFE\",\n      issues: issues,\n      battery_remaining_percent:\n        Number(batteryRemainingPercent.toFixed(2)),\n      missing_critical_supplies: missingCriticalSupplies\n    }\n  }\n}];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1680,
+        272
+      ],
+      "id": "3c005b96-877e-44a4-9713-71d6cad88619",
+      "name": "Code in JavaScript7"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "35d02eac-ada9-4d71-afe6-ac08f91f1eaf",
+              "leftValue": "={{ $json.safety_check.status }}",
+              "rightValue": "SAFE",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": "={{ false }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        1824,
+        48
+      ],
+      "id": "daf78d0b-3bea-419e-89fe-8944dc8e51c5",
+      "name": "If1"
+    },
+    {
+      "parameters": {
+        "jsCode": "return [{\n  json: {\n    ...$json,\n    revision_feedback: $json.safety_check.issues,\n    message: \"Unsafe plan. The planner must correct these issues.\"\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1968,
+        224
+      ],
+      "id": "d2312714-5685-44d8-918c-749bf17c7d6a",
+      "name": "Code in JavaScript8"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "10080f74-314b-4237-accc-f6f3aa5ad6de",
+              "leftValue": "=- {{ $json.revision_count || 0 }}",
+              "rightValue": 3,
+              "operator": {
+                "type": "number",
+                "operation": "lt"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        2256,
+        240
+      ],
+      "id": "faaf76f8-d41a-4e48-b2c4-92f7b83832cd",
+      "name": "If2"
+    },
+    {
+      "parameters": {
+        "jsCode": "return [{\n  json: {\n    ...$json,\n    mission_status: \"ESCALATED\",\n    approval_required: true,\n    message: \"Three revisions completed. Duty Officer review is required.\"\n  }\n}];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2816,
+        368
+      ],
+      "id": "a3433974-312c-4751-bc0d-b483d92292b0",
+      "name": "Code in JavaScript9"
+    },
+    {
+      "parameters": {
+        "jsCode": "return [{\n  json: {\n    ...$json,\n    revision_count: ($json.revision_count || 0) + 1,\n    message: \"Preparing revision number \" +\n      (($json.revision_count || 0) + 1)\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2672,
+        224
+      ],
+      "id": "e924e563-b6a9-4162-83c9-83b6893fde41",
+      "name": "Code in JavaScript10"
+    },
+    {
+      "parameters": {
+        "jsCode": "const data = $input.first().json;\n\nconst required =\n  data.required_supplies ||\n  data.relief_ticket?.required_supplies ||\n  data.ticket?.required_supplies ||\n  [];\n\nconst inventory = data.inventory || [];\n\nconst criticalWords = [\n  \"drinking water\",\n  \"purification\",\n  \"infant formula\",\n  \"medicine\",\n  \"medication\"\n];\n\n// Give higher priority to requested critical supplies\nconst revisedInventory = inventory.map(product => {\n  const isCritical = required.some(supply =>\n    criticalWords.some(word =>\n      supply.toLowerCase().includes(word)\n    ) &&\n    supply.toLowerCase().includes(\n      product.item.toLowerCase()\n    )\n  );\n\n  return {\n    ...product,\n    priority: isCritical\n      ? product.priority + 100\n      : product.priority\n  };\n});\n\nreturn [{\n  json: {\n    ...data,\n    inventory: revisedInventory,\n    revision_message:\n      \"Critical requested supplies have been given higher priority.\"\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2832,
+        224
+      ],
+      "id": "e6789e53-6886-4d67-9649-6eff9322d165",
+      "name": "Code in JavaScript11"
+    },
+    {
+      "parameters": {
+        "jsCode": "const data = $input.first().json;\n\nconst missionId =\n  data.mission_id || \"MISSION-\" + $execution.id;\n\nreturn [{\n  json: {\n    ...data,\n    mission_id: missionId,\n    mission_status: \"WAITING_FOR_APPROVAL\",\n    approval_status: \"PENDING\",\n    checkpoint: {\n      revision_count: data.revision_count || 0,\n      safety_status: data.safety_check.status,\n      payload_plan: data.payload_plan,\n      route_plan: data.route_plan\n    }\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2032,
+        16
+      ],
+      "id": "1bf65af3-f5de-4db7-8e8c-996395811f9e",
+      "name": "Code in JavaScript12"
+    },
+    {
+      "parameters": {
+        "resource": "table",
+        "operation": "create",
+        "tableName": "Flood_Relief_Missions",
+        "columns": {
+          "column": [
+            {
+              "name": "mission_id"
+            },
+            {
+              "name": "mission_status"
+            },
+            {
+              "name": "approval_status"
+            },
+            {
+              "name": "revision_count",
+              "type": "number"
+            },
+            {
+              "name": "safety_status"
+            },
+            {
+              "name": "payload_plan"
+            },
+            {
+              "name": "route_plan"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        2400,
+        -192
+      ],
+      "id": "cc4bec65-6c03-4883-9927-79d8bc58ed81",
+      "name": "Create a data table"
+    },
+    {
+      "parameters": {
+        "dataTableId": {
+          "__rl": true,
+          "value": "AMKQpdbc2INksyWv",
+          "mode": "list",
+          "cachedResultName": "Flood_Relief_Missions",
+          "cachedResultUrl": "/projects/SGTrHOdX6Bn4JS2d/datatables/AMKQpdbc2INksyWv"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "mission_id": "={{ $json.mission_id }}",
+            "mission_status": "={{ $json.mission_status }}",
+            "approval_status": "={{ $json.approval_status }}",
+            "revision_count": "={{ $json.revision_count }}",
+            "safety_status": "={{ $json.safety_check.status }}",
+            "payload_plan": "={{ JSON.stringify($json.payload_plan) }}",
+            "route_plan": "={{ JSON.stringify($json.route_plan) }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "mission_id",
+              "displayName": "mission_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "mission_status",
+              "displayName": "mission_status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "approval_status",
+              "displayName": "approval_status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "revision_count",
+              "displayName": "revision_count",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "safety_status",
+              "displayName": "safety_status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "payload_plan",
+              "displayName": "payload_plan",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "route_plan",
+              "displayName": "route_plan",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        2336,
+        16
+      ],
+      "id": "f1421c17-4718-4cae-a685-1bf2ba9fa598",
+      "name": "Insert row"
+    },
+    {
+      "parameters": {
+        "resume": "form",
+        "formTitle": "Flood Relief Drone Mission – Approval Form",
+        "formDescription": "Review the proposed drone mission plan and select APPROVE or REJECT before proceeding with relief operations.",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Mission ID"
+            },
+            {
+              "fieldLabel": "Decision",
+              "fieldType": "dropdown",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "APPROVE"
+                  },
+                  {
+                    "option": "REJECT"
+                  }
+                ]
+              }
+            },
+            {
+              "fieldLabel": "Officer Comments"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.2,
+      "position": [
+        2576,
+        16
+      ],
+      "id": "d1d2ead7-b83f-427d-8db3-fcfdb21c8c31",
+      "name": "Wait",
+      "webhookId": "9ef9704b-5ac9-435e-af84-10943131ea20"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "82a8f190-681b-44a9-910e-ceb180b33ace",
+              "leftValue": "= {{ $json.Decision }}",
+              "rightValue": " APPROVE",
+              "operator": {
+                "type": "string",
+                "operation": "equals",
+                "name": "filter.operator.equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        2752,
+        16
+      ],
+      "id": "199d1878-d7bb-4d78-b7c8-2571084ffebe",
+      "name": "If3"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "4ab3fe50-1ccf-42c2-8fcf-ea0fa8d38a5f",
+              "name": "mission_status",
+              "value": "APPROVED",
+              "type": "string"
+            },
+            {
+              "id": "f03a186d-38b1-4a86-8ac1-3e57a859ef01",
+              "name": "approval_status",
+              "value": "APPROVED",
+              "type": "string"
+            },
+            {
+              "id": "0e381d48-5bf3-4812-8116-afbba6ff41fc",
+              "name": "final_status",
+              "value": "READY_FOR_REVIEW",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        2976,
+        -32
+      ],
+      "id": "f41a7ebd-c9c1-4b3d-bb06-1ab5c93dc04a",
+      "name": "Edit Fields"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "0eb8a052-657a-4739-9195-9c4b08073806",
+              "name": "mission_status",
+              "value": "REJECTED",
+              "type": "string"
+            },
+            {
+              "id": "2ae485c5-62f2-41fa-bf88-b6c6a045e76f",
+              "name": "approval_status",
+              "value": "REJECTED",
+              "type": "string"
+            },
+            {
+              "id": "c9ecdd7f-d67f-42e1-8f41-49f741b9ad3c",
+              "name": "final_status",
+              "value": "MISSION_STOPPED",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        2992,
+        112
+      ],
+      "id": "5b8da3ec-6fa6-45bb-bf92-2514d3be6b0a",
+      "name": "Edit Fields1"
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "dataTableId": {
+          "__rl": true,
+          "value": "AMKQpdbc2INksyWv",
+          "mode": "list",
+          "cachedResultName": "Flood_Relief_Missions",
+          "cachedResultUrl": "/projects/SGTrHOdX6Bn4JS2d/datatables/AMKQpdbc2INksyWv"
+        },
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "mission_id",
+              "keyValue": "={{ $json.mission_id }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "mission_status": "APPROVED",
+            "approval_status": "APPROVED"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "mission_id",
+              "displayName": "mission_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "mission_status",
+              "displayName": "mission_status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "approval_status",
+              "displayName": "approval_status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "revision_count",
+              "displayName": "revision_count",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "safety_status",
+              "displayName": "safety_status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "payload_plan",
+              "displayName": "payload_plan",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "route_plan",
+              "displayName": "route_plan",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        3152,
+        -32
+      ],
+      "id": "1cf062ee-25d0-4b5d-90aa-5f39de534f61",
+      "name": "Update row(s)",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "dataTableId": {
+          "__rl": true,
+          "value": "AMKQpdbc2INksyWv",
+          "mode": "list",
+          "cachedResultName": "Flood_Relief_Missions",
+          "cachedResultUrl": "/projects/SGTrHOdX6Bn4JS2d/datatables/AMKQpdbc2INksyWv"
+        },
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "mission_id",
+              "keyValue": "={{ $('Wait').item.json[\"Mission ID\"] }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "mission_status": "REJECTED",
+            "approval_status": "REJECTED"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "mission_id",
+              "displayName": "mission_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "mission_status",
+              "displayName": "mission_status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "approval_status",
+              "displayName": "approval_status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "revision_count",
+              "displayName": "revision_count",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "safety_status",
+              "displayName": "safety_status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "payload_plan",
+              "displayName": "payload_plan",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "route_plan",
+              "displayName": "route_plan",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        3152,
+        112
+      ],
+      "id": "9a6c4d27-7b51-4701-9d06-8a515360b9b2",
+      "name": "Update row(s)1",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst data = $input.first().json;\n\nreturn [{\n  json: {\n    project: \"Flood Relief Drone Dispatch & Supply Optimization\",\n\n    report_type: \"APPROVED MISSION REPORT\",\n\n    mission_id: data.mission_id || data[\"Mission ID\"] || \"Not available\",\n\n    mission_status: data.mission_status || \"APPROVED\",\n\n    approval_status: data.approval_status || data.Decision || \"APPROVED\",\n\n    revision_count: data.revision_count ?? 0,\n\n    safety_status: data.safety_status || \"Not available\",\n\n    payload_plan: data.payload_plan || \"Not available\",\n\n    route_plan: data.route_plan || \"Not available\",\n\n    report_generated_at: new Date().toISOString()\n  }\n}];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3344,
+        -32
+      ],
+      "id": "57221306-07eb-4754-932a-7ac54c20eab1",
+      "name": "Code in JavaScript13"
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst mission = $('Code in JavaScript12').first().json;\nconst form = $('Wait').first().json;\n\nreturn [{\n  json: {\n    project: \"Flood Relief Drone Dispatch & Supply Optimization\",\n\n    mission_id: mission.mission_id || form[\"Mission ID\"],\n\n    mission_status: \"REJECTED\",\n\n    approval_status: \"REJECTED\",\n\n    revision_count: mission.revision_count ?? 0,\n\n    safety_status: mission.safety_check?.status || \"Not available\",\n\n    payload_plan: JSON.stringify(mission.payload_plan || {}),\n\n    route_plan: JSON.stringify(mission.route_plan || {}),\n\n    officer_comments: form[\"Officer Comments\"] || \"Not provided\",\n\n    report_generated_at: new Date().toISOString()\n  }\n}];\n\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3376,
+        112
+      ],
+      "id": "54442f40-efe4-459a-ac26-308c8dbe3e49",
+      "name": "Code in JavaScript14"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Structured Output Parser": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript4",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Code in JavaScript1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript1": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript2": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript3": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript5",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript5": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript6",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript6": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript7",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript7": {
+      "main": [
+        [
+          {
+            "node": "If1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If1": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript12",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Code in JavaScript8",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript8": {
+      "main": [
+        [
+          {
+            "node": "If2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If2": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript10",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Code in JavaScript9",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript10": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript11",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript11": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript7",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript12": {
+      "main": [
+        [
+          {
+            "node": "Insert row",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Insert row": {
+      "main": [
+        [
+          {
+            "node": "Wait",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait": {
+      "main": [
+        [
+          {
+            "node": "If3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If3": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Edit Fields1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create a data table": {
+      "main": [
+        [
+          {
+            "node": "Insert row",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields": {
+      "main": [
+        [
+          {
+            "node": "Update row(s)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields1": {
+      "main": [
+        [
+          {
+            "node": "Update row(s)1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update row(s)": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript13",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript14": {
+      "main": [
+        []
+      ]
+    },
+    "Update row(s)1": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript14",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": true
+  },
+  "versionId": "91f587a2-30a5-4597-b974-6fb24cbcdc9f",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "e71cfe7755fa37c0774d2d3a21ad343a0881cda1b2d0e540eeef6068e2f69d84"
+  },
+  "nodeGroups": [],
+  "id": "TzEp1MTxhPYlmgev",
+  "tags": []
+}
